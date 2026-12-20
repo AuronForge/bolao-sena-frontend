@@ -46,6 +46,14 @@ A prévia usa `http://127.0.0.1:4173`. A API precisa estar rodando separadamente
 npm test
 ```
 
+## Produção
+
+- Site público: https://bolao-sena-frontend.vercel.app
+- API: https://bolao-sena-serverless.edu-temarques.workers.dev
+- Disponibilidade da API: https://bolao-sena-serverless.edu-temarques.workers.dev/health
+
+O projeto `bolao-sena-frontend` está publicado no escopo `eduk29s-projects` do Vercel. A variável pública `API_BASE_URL` foi configurada em Production e Preview. O Worker usa o D1 `bolao-sena` da conta Cloudflare do organizador. O repositório frontend é público por decisão do organizador para usar o plano Hobby; o repositório serverless permanece privado.
+
 ## Publicar no Vercel
 
 1. Importe `AuronForge/bolao-sena-frontend` no escopo desejado do Vercel.
@@ -62,7 +70,7 @@ A integração Git do Vercel com repositório privado de uma organização pode 
 
 ## Hospedagem anterior
 
-A prévia existente do ChatGPT Sites usa uma cópia separada do projeto, com API e D1 próprios. Esta preparação para o Vercel não muda essa hospedagem. A publicação nova deve apontar para o Worker e para o banco da conta Cloudflare escolhida.
+A prévia existente do ChatGPT Sites usa uma cópia separada do projeto, com API e D1 próprios. A publicação no Vercel não muda essa hospedagem. O site público acima já aponta para o Worker e para o banco da conta Cloudflare do organizador. Não houve transferência de registros do banco anterior.
 
 ## Fluxo de gravação
 
