@@ -5,8 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { jsPDF } from 'jspdf';
-import { DEADLINE, isClosed, validateGame, validateParticipant, receiptSnapshot, whatsappText, formatMoney, normalizeName } from '../lib/model.js';
-import { createReceiptPdf } from '../public/receipt.js';
+import { DEADLINE, isClosed, validateGame, validateParticipant, receiptSnapshot, whatsappText, formatMoney, normalizeName } from '../src/model.js';
+import { createReceiptPdf } from '../src/receipt.js';
 
 const game = [1, 10, 21, 33, 45, 60];
 const base = { id: 'BS26-TESTE-12345678', name: 'João da Conceição e André Luís', phone: '(11) 99999-0000', createdAt: '2026-12-20T14:50:00.000Z', games: [game] };

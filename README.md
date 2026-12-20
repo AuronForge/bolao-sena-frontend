@@ -1,62 +1,71 @@
-# BolaoSena
+# BolaoSena Frontend
 
-Site para preparar jogos simples da Mega da Virada 2026, gravar os jogos com nome e contato e gerar comprovantes em PDF.
+Frontend estático para o bolão da Mega da Virada 2026, com publicação no **Vercel**. A gravação de jogos é responsabilidade da API em **Cloudflare Workers**, com banco **D1**, no repositório https://github.com/AuronForge/bolao-sena-serverless.
 
-## Fluxo
+## Funcionalidades
 
-1. O participante informa nome e celular ou telefone com DDD.
-2. Adiciona um ou mais jogos, cada um com seis dezenas distintas de 01 a 60.
-3. Ao baixar o comprovante, o servidor valida e grava os dados no banco D1. O PDF usa o identificador e a data dessa gravação.
-4. O participante faz o Pix e envia o PDF e o comprovante de pagamento para o organizador.
-5. O registro permanece pendente de conferência. Gravar os jogos não confirma pagamento ou participação.
+- Nome e telefone com DDD obrigatórios.
+- Um ou mais jogos de seis dezenas distintas entre 01 e 60.
+- Valor de R$ 6,00 por jogo e partilha igual por pessoa confirmada.
+- Gravação na API antes de gerar o PDF, com reenvios identificados pela mesma chave.
+- PDF com nome, contato, jogos, valor, identificador e instruções de Pix.
+- Envio manual do PDF e comprovante Pix ao organizador pelo WhatsApp.
 
-Cada jogo custa R$ 6,00. O prêmio será dividido igualmente entre as pessoas confirmadas, independentemente da quantidade de jogos. Jogos e pagamento devem ser enviados até **28/12/2026 às 12h (horário de Brasília)**. Pix celular `11979830357`, José Eduardo Trindade e Marques. WhatsApp: `+55 11 97983-0357`.
-
-## Dados e regras do servidor
-
-- Nome, contato normalizado, dezenas, quantidade de jogos, valor total, status, identificador e data são gravados na tabela `participations`.
-- O valor e o horário são calculados no servidor. Enviar um valor ou horário diferente pelo navegador não altera o registro.
-- Repetições com a mesma chave de envio e os mesmos dados retornam o mesmo comprovante, sem duplicar a gravação. A chave é única no banco.
-- Cada novo conjunto enviado gera um registro pendente. Alterar o rascunho local não apaga um envio anterior; o organizador confere o comprovante recebido pelo WhatsApp.
-- Novos registros são bloqueados após o prazo. Comprovantes já gravados e salvos no navegador continuam disponíveis para baixar.
-- O rascunho local é uma conveniência. A gravação durável ocorre somente após resposta de sucesso da API.
-- Não há endpoint público de consulta por nome ou telefone, nem listagem dos participantes. A conferência do banco é restrita ao proprietário pelas ferramentas de hospedagem; não há painel administrativo nesta versão.
-- Os comprovantes Pix são enviados manualmente pelo WhatsApp. Não há integração bancária ou upload de comprovantes no site.
+Jogos e pagamento devem ser enviados até **28/12/2026 às 12h (Brasília)**. Gerar o PDF e gravar os jogos não confirma pagamento ou participação.
 
 ## Estrutura
 
-- `frontend/index.html`: página do participante.
-- `public/`: JavaScript da interface, CSS, gerador de PDF e fontes locais.
-- `lib/model.js`: regras compartilhadas entre navegador e servidor. `public/model.js` é gerado por `scripts/sync-frontend.mjs`.
-- `server/participations.js`: validação e gravação, com parâmetros SQL vinculados.
-- `app/api/participations/route.ts`: endpoint POST `/api/participations`.
-- `db/schema.ts` e `drizzle/`: esquema e migrações versionadas.
-- `worker/`, `vite.config.ts` e `scripts/`: execução e build do Vinext/Cloudflare Workers.
+| Diretório | Responsabilidade |
+| --- | --- |
+| `src/` | HTML, estilos, regras de interface, cliente HTTP e geração de PDF |
+| `public/assets/` | jsPDF, fontes locais e respectivas licenças |
+| `scripts/build.mjs` | Build estático e configuração pública da URL da API |
+| `tests/` | Regras, PDF e integração HTTP |
+| `dist/` | Saída gerada para o Vercel, ignorada pelo Git |
+
+Este repositório não executa o servidor nem acessa o banco diretamente.
 
 ## Executar localmente
 
-Requisitos: Node.js 24 e npm. Para extrair e validar o texto dos PDFs nos testes, instale também o Poppler (`sudo apt-get install poppler-utils` no Ubuntu/WSL).
+Requisitos: Node.js 24 e npm. Os testes de PDF também usam `pdftotext`, do Poppler (`sudo apt-get install poppler-utils` no Ubuntu/WSL).
 
 ```bash
 npm ci
-npm run build
-node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_moaning_bug.sql
-npm run dev
 ```
 
-Abra o endereço informado pelo servidor. A migração é aplicada apenas na primeira preparação do banco local. Novas alterações de esquema precisam de novas migrações. O banco local e o de produção são separados.
+Copie `.env.example` para `.env.local` e informe o endereço da API. Para a API local: `API_BASE_URL=http://127.0.0.1:8787`. Depois:
+
+```bash
+npm run build
+npm run preview
+```
+
+A prévia usa `http://127.0.0.1:4173`. A API precisa estar rodando separadamente; veja o README do repositório serverless. Configure no Worker as origens do frontend local.
 
 ```bash
 npm test
-npm run build
 ```
 
-Os testes verificam persistência após reabrir o banco, obrigatoriedade e normalização do contato, validação das dezenas, valor calculado, idempotência, prazo no servidor, tratamento de falhas e conteúdo dos PDFs.
+## Publicar no Vercel
 
-## Publicação
+1. Importe `AuronForge/bolao-sena-frontend` no escopo desejado do Vercel.
+2. Framework Preset: **Other**. Root Directory: raiz do repositório.
+3. Configure `API_BASE_URL` em Production e, se necessário, Preview, com a origem HTTPS real do Worker publicado, sem caminhos, chaves ou parâmetros.
+4. Instalação: `npm ci`; build: `npm run build`; saída: `dist`. O arquivo `vercel.json` já define esses valores.
+5. Na Cloudflare, inclua a origem exata do site Vercel em `ALLOWED_ORIGINS` e publique essa configuração no Worker.
 
-A aplicação agora precisa do Worker e do binding D1 `DB`. Servir apenas arquivos estáticos não permite gravar os jogos. O manifesto `.openai/hosting.json` declara a configuração da hospedagem. As migrações são incluídas no build e aplicadas na publicação via Sites.
+O build exige `API_BASE_URL`. Essa URL é pública e é gravada em `config.js`. Não inserir tokens ou senhas nessa variável. Os dados do D1 e as credenciais Cloudflare ficam exclusivamente no servidor.
 
-O GitHub contém o código; a implantação automática não é configurada por esta alteração. Não versionar `.wrangler/`, `.sites-runtime/`, arquivos de ambiente ou dados reais de participantes.
+Cada URL de Preview do Vercel é uma origem diferente. Para gravar jogos a partir dela, é necessário autorizá-la explicitamente no Worker. Não usar `*` como origem de produção.
 
-jsPDF e DejaVu Sans mantêm suas licenças em `public/assets/`. As regras oficiais estão em https://loterias.caixa.gov.br/Paginas/Mega-Sena.aspx.
+A integração Git do Vercel com repositório privado de uma organização pode depender do plano da equipe. Se a importação informar restrição de plano, avaliar essa decisão antes de alterar a visibilidade do repositório.
+
+## Hospedagem anterior
+
+A prévia existente do ChatGPT Sites usa uma cópia separada do projeto, com API e D1 próprios. Esta preparação para o Vercel não muda essa hospedagem. A publicação nova deve apontar para o Worker e para o banco da conta Cloudflare escolhida.
+
+## Fluxo de gravação
+
+O rascunho permanece no navegador até a resposta da API. Falhas de rede mantêm os dados e a chave para nova tentativa. O PDF só é gerado com confirmação compatível com nome, contato, jogos e valor enviados. Comprovantes em cache são associados à origem da API que gravou os dados.
+
+Não há painel administrativo ou consulta pública dos participantes. O organizador continua conferindo os comprovantes recebidos pelo WhatsApp.

@@ -1,3 +1,5 @@
+import { API_BASE_URL } from './config.js';
+import { saveParticipation } from './api.js';
 import { PRICE_CENTS, PIX_KEY, WHATSAPP, formatMoney, formatNumber, isClosed, validateGame, normalizeName, normalizePhone, validateParticipant, receiptSnapshot, whatsappText } from './model.js';
 import { createReceiptPdf } from './receipt.js';
 
@@ -9,7 +11,7 @@ let downloadedThisSession = false;
 
 function toast(message) { $('toast').textContent = message; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, 5000); }
 function save() {
-  try { localStorage.setItem(storageKey, JSON.stringify({ name: $('participant-name').value, phone: $('participant-phone').value, games, receipt, submissionKey, savedAt: Date.now() })); }
+  try { localStorage.setItem(storageKey, JSON.stringify({ name: $('participant-name').value, phone: $('participant-phone').value, games, receipt, submissionKey, apiOrigin: API_BASE_URL, savedAt: Date.now() })); }
   catch { toast('Não foi possível salvar o rascunho neste navegador. Baixe o PDF para guardar seus jogos.'); }
 }
 function invalidateReceipt() {
@@ -27,9 +29,9 @@ function restore() {
     if (!data || typeof data !== 'object') return;
     if (typeof data.name === 'string') $('participant-name').value = data.name.slice(0, 100);
     if (typeof data.phone === 'string') $('participant-phone').value = data.phone.slice(0, 25);
-    if (typeof data.submissionKey === 'string' && /^[0-9a-f-]{36}$/i.test(data.submissionKey)) submissionKey = data.submissionKey;
+    if (data.apiOrigin === API_BASE_URL && typeof data.submissionKey === 'string' && /^[0-9a-f-]{36}$/i.test(data.submissionKey)) submissionKey = data.submissionKey;
     if (Array.isArray(data.games)) games = data.games.filter(validateGame).map(g => [...g].sort((a, b) => a - b));
-    if (data.receipt?.saved === true && typeof data.receipt.id === 'string' && /^BS26-[A-Z0-9-]{8,50}$/.test(data.receipt.id) && Number.isFinite(Date.parse(data.receipt.createdAt)) && data.receipt.snapshot === receiptSnapshot($('participant-name').value, games, $('participant-phone').value)) {
+    if (data.apiOrigin === API_BASE_URL && data.receipt?.saved === true && typeof data.receipt.id === 'string' && /^BS26-[A-Z0-9-]{8,50}$/.test(data.receipt.id) && Number.isFinite(Date.parse(data.receipt.createdAt)) && data.receipt.snapshot === receiptSnapshot($('participant-name').value, games, $('participant-phone').value)) {
       receipt = { ...data.receipt, ...currentState(), games: games.map(g => [...g]) };
       showSavedStatus();
     }
@@ -111,12 +113,8 @@ async function getReceipt() {
   const state = currentState(), snapshot = receiptSnapshot(state.name, state.games, state.phone);
   if (receipt?.saved && receipt.snapshot === snapshot) return receipt;
   submissionKey ||= crypto.randomUUID(); save();
-  const response = await fetch('/api/participations', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...state, submissionKey }) });
-  let result;
-  try { result = await response.json(); } catch { throw new Error('Não foi possível gravar os jogos. Tente novamente.'); }
-  if (!response.ok) throw new Error(result.error || 'Não foi possível gravar os jogos. Tente novamente.');
-  if (!result.receipt?.saved || !result.receipt.id) throw new Error('A gravação não foi confirmada. Tente novamente.');
-  receipt = { ...result.receipt, snapshot }; save(); showSavedStatus();
+  const savedReceipt = await saveParticipation(API_BASE_URL, { ...state, submissionKey });
+  receipt = { ...savedReceipt, snapshot }; save(); showSavedStatus();
   return receipt;
 }
 
