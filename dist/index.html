@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#075b48">
+  <meta name="description" content="Prepare seus jogos de 6 dezenas, gere um comprovante em PDF e confira como participar do bolão da Mega da Virada 2026.">
+  <title>BolaoSena | Nosso bolão da virada</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/assets/jspdf.umd.min.js" defer></script>
+  <script src="/app.js" type="module"></script>
+</head>
+<body>
+  <a class="skip" href="#montar">Ir para os jogos</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="/" aria-label="BolaoSena, início"><span class="brand-icon" aria-hidden="true">✳</span><span>Bolao<span class="brand-light">Sena</span></span></a>
+      <nav aria-label="Navegação principal">
+        <button class="text-button" id="rules-open">Como participar</button>
+        <a class="contact-link" href="https://wa.me/5511979830357" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M20 11.5a8 8 0 0 1-8.5 8L4 21l1.5-6A8 8 0 1 1 20 11.5Z"/><path d="M9 7.5c-.5 3.5 2 6 5.5 7l1-2-2-1-1 1c-1.5-.6-2.4-1.6-3-3l1-1-1-2Z"/></svg><span>Falar com organizador</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="page-title">
+      <div class="hero-copy"><span class="eyebrow">NOSSO BOLÃO · MEGA DA VIRADA 2026</span><h1 id="page-title">Prepare seus jogos<br>para a <span>virada.</span></h1><p>Escolha suas dezenas, baixe o PDF e envie com o comprovante do Pix. Vamos participar juntos!</p></div>
+      <div class="deadline-card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18m-13 4h3m2 0h3"/></svg><div><span>JOGOS E PIX ATÉ</span><strong>28 dez <i>·</i> 12h</strong><small>Horário de Brasília</small></div></div>
+    </section>
+
+    <ol class="steps" aria-label="Etapas para participar"><li class="step-current"><span class="step-number">1</span><div><strong>Monte seus jogos</strong><small>6 dezenas em cada jogo</small></div></li><li><span class="step-number">2</span><div><strong>Baixe seu PDF</strong><small>Confira todos os jogos</small></div></li><li><span class="step-number">3</span><div><strong>Envie pelo WhatsApp</strong><small>PDF dos jogos + comprovante Pix</small></div></li></ol>
+
+    <div id="closed-banner" class="closed-banner" role="status" hidden>O prazo para participar encerrou em 28/12/2026 às 12h (Brasília). Novos jogos não são aceitos. Você ainda pode baixar o resumo dos jogos já salvos neste aparelho.</div>
+
+    <div class="workspace">
+      <div class="main-column">
+        <section class="card identity-card" aria-labelledby="identity-title">
+          <div class="section-heading"><h2 id="identity-title">Primeiro, quem vai participar?</h2><span class="subtle-tag">SEUS DADOS</span></div>
+          <label for="participant-name">Seu nome completo</label>
+          <input id="participant-name" name="name" type="text" autocomplete="name" placeholder="Como você quer ser identificado no bolão" maxlength="100" aria-describedby="name-help">
+          <p id="name-help" class="field-help">Seu nome aparecerá no comprovante dos jogos.</p>
+        </section>
+
+        <section class="card game-card" id="montar" aria-labelledby="game-title">
+          <div class="section-heading"><div><h2 id="game-title">Monte seu jogo</h2><p>Escolha <strong>6 dezenas</strong> entre 01 e 60.</p></div><span class="selection-count" id="selection-count">0 de 6</span></div>
+          <div class="number-grid" id="number-grid" role="group" aria-label="Escolha seis dezenas"></div>
+          <div class="selection-bar"><span id="selection-label">Suas dezenas</span><div class="selected-balls" id="selected-balls" aria-labelledby="selection-label"></div><button id="clear-selection" class="text-button" disabled>Limpar</button></div>
+          <p class="inline-message" id="selection-message" role="status" aria-live="polite">Selecione mais 6 dezenas para adicionar um jogo.</p>
+          <button class="button button-primary add-game" id="add-game" disabled><span aria-hidden="true">＋</span> Adicionar jogo <span class="button-price">R$ 6,00</span></button>
+          <p class="local-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Seu rascunho fica salvo somente neste navegador.</p>
+        </section>
+
+        <section class="card games-card" aria-labelledby="games-title">
+          <div class="section-heading"><h2 id="games-title">Seus jogos <span id="games-count" class="count-badge">0</span></h2><button class="text-button danger-text" id="clear-games" hidden>Excluir todos</button></div>
+          <div id="games-list"></div>
+          <p class="empty-state" id="empty-games">Seus jogos vão aparecer aqui.<br><span>Você pode adicionar quantos quiser.</span></p>
+        </section>
+      </div>
+
+      <aside class="summary-column" aria-labelledby="summary-title">
+        <section class="card summary-card">
+          <div class="summary-top"><span class="eyebrow">TUDO PRONTO PARA CONFERIR</span><h2 id="summary-title">Sua participação</h2><div class="total-line"><div><span>Total do Pix</span><strong id="total">R$ 0<span>,00</span></strong></div><span id="summary-quantity">Nenhum jogo</span></div></div>
+          <div class="summary-body">
+            <p class="equal-share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3m2-17a3 3 0 0 1 0 6m1 4a5 5 0 0 1 3 4v3"/></svg><span><strong>O prêmio é dividido igualmente.</strong> Uma parte por pessoa confirmada, independentemente do número de jogos.</span></p>
+            <div class="pix-box"><div class="pix-heading"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m12 2 10 10-10 10L2 12 12 2Z"/><path d="m5 9 4 4 3-3 3 3 4-4M5 15l4-4 3 3 3-3 4 4"/></svg><strong>Pague com Pix</strong><span>Chave celular</span></div><div class="pix-key">(11) 97983-0357</div><p>José Eduardo Trindade e Marques</p><button class="copy-button" id="copy-pix"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg><span>Copiar chave Pix</span></button></div>
+            <p id="form-error" class="form-error" role="alert" hidden></p>
+            <button class="button button-primary pdf-button" id="download-pdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 16v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg><span>Baixar comprovante em PDF</span></button>
+            <button class="button button-outline" id="send-whatsapp" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M20 11.5a8 8 0 0 1-8.5 8L4 21l1.5-6A8 8 0 1 1 20 11.5Z"/><path d="M9 7.5c-.5 3.5 2 6 5.5 7l1-2-2-1-1 1c-1.5-.6-2.4-1.6-3-3l1-1-1-2Z"/></svg>Continuar no WhatsApp</button>
+            <p class="send-help" id="send-help">Baixe o PDF e anexe-o no WhatsApp junto com o comprovante do Pix. Os arquivos não são enviados automaticamente.</p>
+          </div>
+        </section>
+        <div class="notice"><span aria-hidden="true">ⓘ</span><p><strong>Gerar o PDF não confirma a participação.</strong> Seus jogos e pagamento precisam chegar ao organizador até <strong>28/12, às 12h</strong>, e ser conferidos.</p></div>
+      </aside>
+    </div>
+
+    <section class="how-it-works" aria-labelledby="how-title"><div><span class="eyebrow">SEM COMPLICAÇÃO</span><h2 id="how-title">Do seu palpite <br>ao nosso bolão.</h2></div><div><strong>Monte e confira</strong><p>Adicione um ou mais jogos de 6 dezenas. Cada jogo custa R$ 6,00.</p></div><div><strong>Pague e envie</strong><p>Faça o Pix do total e envie o PDF e o comprovante para (11) 97983-0357.</p></div><div><strong>Aguarde a confirmação</strong><p>O organizador confere o recebimento e confirma sua participação pelo WhatsApp.</p></div></section>
+  </main>
+  <footer><a class="brand footer-brand" href="/">Bolao<span class="brand-light">Sena</span></a><p>Organização particular de bolão</p><a href="https://loterias.caixa.gov.br/Paginas/Mega-Sena.aspx" target="_blank" rel="noopener noreferrer">Regras oficiais da CAIXA</a></footer>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <dialog id="rules-dialog" aria-labelledby="rules-title"><div class="dialog-heading"><h2 id="rules-title">Regras de participação</h2><button class="icon-button" id="rules-close" aria-label="Fechar regras">✕</button></div><p class="dialog-intro">Nosso bolão da Mega da Virada 2026.</p><ol class="rules-list"><li>Cada jogo tem exatamente 6 dezenas diferentes, entre 01 e 60, e custa R$ 6,00.</li><li>Cada pessoa pode enviar um ou mais jogos.</li><li>O prêmio total do bolão será dividido igualmente entre as pessoas confirmadas. Mais jogos não dão direito a uma parcela maior.</li><li>O prazo para envio dos jogos e do comprovante do Pix é <strong>28/12/2026 às 12h (Brasília)</strong>.</li><li>O Pix deve cobrir o total dos jogos. Envie o PDF e o comprovante para <strong>+55 11 97983-0357</strong>.</li><li>A participação depende da conferência do recebimento dos jogos e do pagamento pelo organizador. Itens recebidos após o prazo não efetivam a participação.</li><li>O PDF é um resumo particular dos jogos e não é um bilhete oficial da CAIXA, nem uma confirmação de pagamento ou de participação.</li><li>O registro das apostas na CAIXA será realizado pelo organizador.</li></ol><p class="privacy-note">Este site prepara o documento no seu aparelho. O rascunho fica neste navegador e pode ser apagado. O organizador só recebe seus dados quando você os envia pelo WhatsApp.</p><button class="button button-primary" id="rules-understood">Entendi</button></dialog>
+</body>
+</html>
