@@ -1,32 +1,38 @@
-import { PRICE_CENTS, PIX_KEY, WHATSAPP, formatMoney, formatNumber, isClosed, validateGame, normalizeName, validateParticipant, receiptSnapshot, whatsappText } from './model.js';
+import { PRICE_CENTS, PIX_KEY, WHATSAPP, formatMoney, formatNumber, isClosed, validateGame, normalizeName, normalizePhone, validateParticipant, receiptSnapshot, whatsappText } from './model.js';
 import { createReceiptPdf } from './receipt.js';
 
 const $ = id => document.getElementById(id);
 const storageKey = 'bolaosena-2026-draft-v1';
 const selected = new Set();
-let games = [], receipt = null, fontsPromise, toastTimer;
+let games = [], receipt = null, submissionKey = null, fontsPromise, toastTimer;
 let downloadedThisSession = false;
 
 function toast(message) { $('toast').textContent = message; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, 5000); }
 function save() {
-  try { localStorage.setItem(storageKey, JSON.stringify({ name: $('participant-name').value, games, receipt, savedAt: Date.now() })); }
+  try { localStorage.setItem(storageKey, JSON.stringify({ name: $('participant-name').value, phone: $('participant-phone').value, games, receipt, submissionKey, savedAt: Date.now() })); }
   catch { toast('Não foi possível salvar o rascunho neste navegador. Baixe o PDF para guardar seus jogos.'); }
 }
 function invalidateReceipt() {
-  receipt = null; downloadedThisSession = false;
+  receipt = null; submissionKey = null; downloadedThisSession = false;
+  $('save-status').hidden = true;
   $('send-whatsapp').disabled = true;
   $('download-pdf').querySelector('span').textContent = 'Baixar comprovante em PDF';
   $('send-help').textContent = 'Baixe o PDF e anexe-o no WhatsApp junto com o comprovante do Pix. Os arquivos não são enviados automaticamente.';
 }
-function currentState() { return { name: normalizeName($('participant-name').value), games }; }
+function currentState() { return { name: normalizeName($('participant-name').value), phone: normalizePhone($('participant-phone').value), games }; }
 function showError(message) { $('form-error').textContent = message; $('form-error').hidden = !message; }
 function restore() {
   try {
     const data = JSON.parse(localStorage.getItem(storageKey));
     if (!data || typeof data !== 'object') return;
     if (typeof data.name === 'string') $('participant-name').value = data.name.slice(0, 100);
+    if (typeof data.phone === 'string') $('participant-phone').value = data.phone.slice(0, 25);
+    if (typeof data.submissionKey === 'string' && /^[0-9a-f-]{36}$/i.test(data.submissionKey)) submissionKey = data.submissionKey;
     if (Array.isArray(data.games)) games = data.games.filter(validateGame).map(g => [...g].sort((a, b) => a - b));
-    if (data.receipt && typeof data.receipt.id === 'string' && /^BS26-[A-Z0-9-]{8,50}$/.test(data.receipt.id) && Number.isFinite(Date.parse(data.receipt.createdAt)) && data.receipt.snapshot === receiptSnapshot($('participant-name').value, games)) receipt = { ...data.receipt, name: normalizeName($('participant-name').value), games: games.map(g => [...g]) };
+    if (data.receipt?.saved === true && typeof data.receipt.id === 'string' && /^BS26-[A-Z0-9-]{8,50}$/.test(data.receipt.id) && Number.isFinite(Date.parse(data.receipt.createdAt)) && data.receipt.snapshot === receiptSnapshot($('participant-name').value, games, $('participant-phone').value)) {
+      receipt = { ...data.receipt, ...currentState(), games: games.map(g => [...g]) };
+      showSavedStatus();
+    }
   } catch { /* A damaged or unavailable local draft does not prevent using the page. */ }
 }
 function renderSelection() {
@@ -97,10 +103,20 @@ function loadFonts() {
   })).catch(error => { fontsPromise = null; throw error; });
   return fontsPromise;
 }
-function getReceipt() {
-  const state = currentState(), snapshot = receiptSnapshot(state.name, state.games);
-  if (receipt?.snapshot === snapshot) return receipt;
-  receipt = { id: `BS26-${crypto.randomUUID().slice(0, 8).toUpperCase()}-${Date.now().toString(36).toUpperCase()}`, createdAt: new Date().toISOString(), name: state.name, games: games.map(g => [...g]), snapshot };
+function showSavedStatus() {
+  $('save-status').textContent = `Jogos gravados · ${receipt.id}. Aguardando conferência do pagamento.`;
+  $('save-status').hidden = false;
+}
+async function getReceipt() {
+  const state = currentState(), snapshot = receiptSnapshot(state.name, state.games, state.phone);
+  if (receipt?.saved && receipt.snapshot === snapshot) return receipt;
+  submissionKey ||= crypto.randomUUID(); save();
+  const response = await fetch('/api/participations', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...state, submissionKey }) });
+  let result;
+  try { result = await response.json(); } catch { throw new Error('Não foi possível gravar os jogos. Tente novamente.'); }
+  if (!response.ok) throw new Error(result.error || 'Não foi possível gravar os jogos. Tente novamente.');
+  if (!result.receipt?.saved || !result.receipt.id) throw new Error('A gravação não foi confirmada. Tente novamente.');
+  receipt = { ...result.receipt, snapshot }; save(); showSavedStatus();
   return receipt;
 }
 
@@ -128,6 +144,7 @@ $('clear-games').addEventListener('click', () => {
   games = []; selected.clear(); invalidateReceipt(); renderGames(); refreshDeadline(); save(); toast('Jogos excluídos deste navegador.');
 });
 $('participant-name').addEventListener('input', () => { invalidateReceipt(); showError(''); save(); });
+$('participant-phone').addEventListener('input', () => { invalidateReceipt(); showError(''); save(); });
 $('copy-pix').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(PIX_KEY); toast('Chave Pix copiada: 11979830357'); $('copy-pix').querySelector('span').textContent = 'Chave copiada!'; setTimeout(() => { $('copy-pix').querySelector('span').textContent = 'Copiar chave Pix'; }, 3500); }
   catch { toast('Copie a chave Pix: 11979830357'); }
@@ -135,23 +152,26 @@ $('copy-pix').addEventListener('click', async () => {
 $('download-pdf').addEventListener('click', async () => {
   showError(''); if (!checkUnaddedSelection()) return;
   const state = currentState(), error = validateParticipant(state);
-  if (error) { showError(error); if (normalizeName(state.name).length < 2) $('participant-name').focus(); else if (!games.length) $('montar').scrollIntoView({ behavior: 'smooth' }); return; }
+  if (error) { showError(error); if (normalizeName(state.name).length < 2) $('participant-name').focus(); else if (!normalizePhone(state.phone)) $('participant-phone').focus(); else if (!games.length) $('montar').scrollIntoView({ behavior: 'smooth' }); return; }
   const button = $('download-pdf'); button.disabled = true; button.querySelector('span').textContent = 'Preparando PDF…';
+  document.querySelector('.main-column').inert = true;
   try {
     if (!window.jspdf?.jsPDF) throw new Error('O gerador de PDF não carregou. Atualize a página e tente novamente.');
     const [regular, bold] = await loadFonts();
     // Recheck after loading so edits made during the request cannot change the receipt silently.
     const latestError = validateParticipant(currentState());
     if (latestError || selected.size) throw new Error(latestError || 'Adicione ou limpe as dezenas selecionadas antes de gerar o PDF.');
-    const savedReceipt = getReceipt();
+    button.querySelector('span').textContent = 'Gravando seus jogos…';
+    const savedReceipt = await getReceipt();
+    button.querySelector('span').textContent = 'Preparando PDF…';
     const pdf = createReceiptPdf(window.jspdf.jsPDF, savedReceipt, regular, bold);
     pdf.save(`BolaoSena-${savedReceipt.id}.pdf`);
     downloadedThisSession = true; save(); refreshDeadline();
     button.querySelector('span').textContent = 'Baixar PDF novamente';
     $('send-help').textContent = `PDF ${savedReceipt.id} preparado. No WhatsApp, anexe esse PDF e o comprovante do Pix manualmente.`;
-    toast('PDF preparado! Agora faça o Pix e envie os dois comprovantes ao organizador.');
+    toast('Jogos gravados e PDF preparado! Envie os dois comprovantes ao organizador.');
   } catch (error) { showError(error.message || 'Não foi possível gerar o PDF. Tente novamente.'); button.querySelector('span').textContent = 'Baixar comprovante em PDF'; }
-  finally { button.disabled = false; }
+  finally { button.disabled = false; document.querySelector('.main-column').inert = false; }
 });
 $('send-whatsapp').addEventListener('click', () => {
   if (isClosed()) { refreshDeadline(); toast('O prazo para envio de novos jogos encerrou.'); return; }

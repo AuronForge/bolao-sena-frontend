@@ -5,11 +5,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { jsPDF } from 'jspdf';
-import { DEADLINE, isClosed, validateGame, validateParticipant, receiptSnapshot, whatsappText, formatMoney, normalizeName } from '../dist/model.js';
-import { createReceiptPdf } from '../dist/receipt.js';
+import { DEADLINE, isClosed, validateGame, validateParticipant, receiptSnapshot, whatsappText, formatMoney, normalizeName } from '../lib/model.js';
+import { createReceiptPdf } from '../public/receipt.js';
 
 const game = [1, 10, 21, 33, 45, 60];
-const base = { id: 'BS26-TESTE-12345678', name: 'João da Conceição e André Luís', createdAt: '2026-12-20T14:50:00.000Z', games: [game] };
+const base = { id: 'BS26-TESTE-12345678', name: 'João da Conceição e André Luís', phone: '(11) 99999-0000', createdAt: '2026-12-20T14:50:00.000Z', games: [game] };
 test('cada jogo precisa de exatamente seis inteiros distintos de 01 a 60', () => {
   assert.equal(validateGame(game), true);
   for (const invalid of [[1, 2, 3, 4, 5], [1, 2, 3, 4, 5, 6, 7], [1, 1, 3, 4, 5, 6], [0, 2, 3, 4, 5, 6], [1, 2, 3, 4, 5, 61], [1, 2, 3, 4, 5, 5.5], ['1', 2, 3, 4, 5, 6], null]) assert.equal(validateGame(invalid), false);
@@ -20,9 +20,9 @@ test('prazo fecha exatamente ao meio-dia de Brasília em 28/12', () => {
   assert.equal(isClosed(DEADLINE), true);
   assert.equal(isClosed(DEADLINE + 1), true);
 });
-test('PDF exige nome e jogos válidos sem depender de caixa de aceite', () => {
+test('PDF exige nome, contato e jogos válidos sem depender de caixa de aceite', () => {
   assert.equal(validateParticipant(base), null);
-  for (const invalid of [{ ...base, name: '' }, { ...base, games: [] }, { ...base, games: [[1, 1, 3, 4, 5, 6]] }]) assert.ok(validateParticipant(invalid));
+  for (const invalid of [{ ...base, name: '' }, { ...base, phone: '' }, { ...base, games: [] }, { ...base, games: [[1, 1, 3, 4, 5, 6]] }]) assert.ok(validateParticipant(invalid));
 });
 test('nome é normalizado e a identidade do comprovante acompanha os jogos', () => {
   assert.equal(normalizeName('  João  da\nConceição  '), 'João da Conceição');
@@ -37,8 +37,8 @@ test('mensagem de WhatsApp contém total, identificador e conferência manual', 
   assert.ok(text.includes('28/12/2026 às 12h'));
   assert.equal(formatMoney(600).replace(/\s/gu, ''), 'R$6,00');
 });
-const regular = readFileSync(new URL('../dist/assets/DejaVuSans.ttf', import.meta.url)).toString('base64');
-const bold = readFileSync(new URL('../dist/assets/DejaVuSans-Bold.ttf', import.meta.url)).toString('base64');
+const regular = readFileSync(new URL('../public/assets/DejaVuSans.ttf', import.meta.url)).toString('base64');
+const bold = readFileSync(new URL('../public/assets/DejaVuSans-Bold.ttf', import.meta.url)).toString('base64');
 const temp = mkdtempSync(join(tmpdir(), 'bolaosena-pdf-'));
 function inspect(receipt, filename) {
   const pdf = createReceiptPdf(jsPDF, receipt, regular, bold);
@@ -50,6 +50,7 @@ function inspect(receipt, filename) {
 test('PDF mantém acentos, seis dezenas, Pix, total e status correto', () => {
   const { text, pdf } = inspect(base, 'um-jogo.pdf');
   assert.match(text, /João da Conceição e André Luís/);
+  assert.match(text, /Contato: \(11\) 99999-0000/);
   assert.match(text, /José Eduardo Trindade e Marques/);
   assert.match(text, /11979830357/);
   assert.match(text, /AGUARDANDO CONFIRMAÇÃO/);

@@ -1,4 +1,4 @@
-import { PRICE_CENTS, PIX_KEY, BENEFICIARY, formatMoney, formatNumber, validateParticipant } from './model.js';
+import { PRICE_CENTS, PIX_KEY, BENEFICIARY, formatMoney, formatNumber, formatPhone, validateParticipant } from './model.js';
 
 export function createReceiptPdf(jsPDF, receipt, regularFont, boldFont) {
   const error = validateParticipant(receipt);
@@ -30,7 +30,8 @@ export function createReceiptPdf(jsPDF, receipt, regularFont, boldFont) {
     doc.setFont('BolaoSans', 'bold'); doc.setFontSize(13);
     const nameLines = doc.splitTextToSize(receipt.name, width);
     for (let i = 0; i < nameLines.length; i++) text(nameLines[i], margin, 142 + i * 17, 13, true);
-    const offset = (nameLines.length - 1) * 17;
+    text(`Contato: ${formatPhone(receipt.phone)}`, margin, 160 + (nameLines.length - 1) * 17, 10, false, muted);
+    const offset = nameLines.length * 17;
     text(`Identificador: ${receipt.id}`, margin, 165 + offset, 8.5, true);
     text(`Gerado em ${date} (Brasília)`, margin, 181 + offset, 8.5, false, muted);
     doc.setFillColor(255, 245, 222); doc.roundedRect(margin, 198 + offset, width, 42, 5, 5, 'F');

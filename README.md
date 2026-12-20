@@ -1,49 +1,62 @@
 # BolaoSena
 
-Site estático para participantes prepararem jogos simples da Mega da Virada 2026, calcularem o Pix e baixarem um resumo em PDF. Nenhuma participação é confirmada automaticamente.
+Site para preparar jogos simples da Mega da Virada 2026, gravar os jogos com nome e contato e gerar comprovantes em PDF.
 
-## Regras
+## Fluxo
 
-- Cada jogo: seis dezenas distintas de 01 a 60; R$ 6,00 por jogo.
-- Uma ou mais apostas por pessoa. Prêmio dividido igualmente por pessoa confirmada.
-- Jogos e pagamento até **28/12/2026 às 12h, America/Sao_Paulo**.
-- Pix celular: `11979830357`, José Eduardo Trindade e Marques.
-- Envio manual do PDF e comprovante do Pix para `+55 11 97983-0357`.
-- A confirmação e o registro oficial das apostas dependem do organizador.
+1. O participante informa nome e celular ou telefone com DDD.
+2. Adiciona um ou mais jogos, cada um com seis dezenas distintas de 01 a 60.
+3. Ao baixar o comprovante, o servidor valida e grava os dados no banco D1. O PDF usa o identificador e a data dessa gravação.
+4. O participante faz o Pix e envia o PDF e o comprovante de pagamento para o organizador.
+5. O registro permanece pendente de conferência. Gravar os jogos não confirma pagamento ou participação.
 
-## Funcionamento
+Cada jogo custa R$ 6,00. O prêmio será dividido igualmente entre as pessoas confirmadas, independentemente da quantidade de jogos. Jogos e pagamento devem ser enviados até **28/12/2026 às 12h (horário de Brasília)**. Pix celular `11979830357`, José Eduardo Trindade e Marques. WhatsApp: `+55 11 97983-0357`.
 
-Arquivos servidos de `dist/`, sem backend. O rascunho permanece em `localStorage` no dispositivo do participante. O PDF é gerado no navegador com jsPDF e fontes locais. Não há integração bancária, upload ou envio automático ao WhatsApp. O link abre uma mensagem preenchida; o participante anexa os dois PDFs/comprovantes manualmente. Não há painel administrativo ou cadastro central nesta versão.
+## Dados e regras do servidor
 
-O bloqueio de novos jogos após o prazo usa o relógio do dispositivo e serve à interface, não constitui validação do horário de recebimento. O organizador deve conferir no WhatsApp se jogos e pagamento chegaram dentro do prazo. PDFs de jogos previamente salvos continuam disponíveis para download depois do encerramento. O status do documento é sempre "Aguardando confirmação do organizador".
+- Nome, contato normalizado, dezenas, quantidade de jogos, valor total, status, identificador e data são gravados na tabela `participations`.
+- O valor e o horário são calculados no servidor. Enviar um valor ou horário diferente pelo navegador não altera o registro.
+- Repetições com a mesma chave de envio e os mesmos dados retornam o mesmo comprovante, sem duplicar a gravação. A chave é única no banco.
+- Cada novo conjunto enviado gera um registro pendente. Alterar o rascunho local não apaga um envio anterior; o organizador confere o comprovante recebido pelo WhatsApp.
+- Novos registros são bloqueados após o prazo. Comprovantes já gravados e salvos no navegador continuam disponíveis para baixar.
+- O rascunho local é uma conveniência. A gravação durável ocorre somente após resposta de sucesso da API.
+- Não há endpoint público de consulta por nome ou telefone, nem listagem dos participantes. A conferência do banco é restrita ao proprietário pelas ferramentas de hospedagem; não há painel administrativo nesta versão.
+- Os comprovantes Pix são enviados manualmente pelo WhatsApp. Não há integração bancária ou upload de comprovantes no site.
 
-O identificador ajuda a reconciliar a mensagem e o PDF; não é um recibo autenticado. Baixar novamente um PDF sem alterar o nome ou jogos preserva o identificador e a data. Alterações exigem gerar um novo documento.
+## Estrutura
+
+- `frontend/index.html`: página do participante.
+- `public/`: JavaScript da interface, CSS, gerador de PDF e fontes locais.
+- `lib/model.js`: regras compartilhadas entre navegador e servidor. `public/model.js` é gerado por `scripts/sync-frontend.mjs`.
+- `server/participations.js`: validação e gravação, com parâmetros SQL vinculados.
+- `app/api/participations/route.ts`: endpoint POST `/api/participations`.
+- `db/schema.ts` e `drizzle/`: esquema e migrações versionadas.
+- `worker/`, `vite.config.ts` e `scripts/`: execução e build do Vinext/Cloudflare Workers.
 
 ## Executar localmente
 
-Requisitos: Node.js 24, npm e Python 3 para servir os arquivos estáticos.
+Requisitos: Node.js 24 e npm. Para extrair e validar o texto dos PDFs nos testes, instale também o Poppler (`sudo apt-get install poppler-utils` no Ubuntu/WSL).
 
 ```bash
-git clone https://github.com/AuronForge/bolao-sena-frontend.git
-cd bolao-sena-frontend
 npm ci
-python3 -m http.server 4173 --directory dist
+npm run build
+node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_moaning_bug.sql
+npm run dev
 ```
 
-Abra http://localhost:4173 no navegador. O código usa módulos ES e deve ser servido por HTTP, em vez de abrir o HTML diretamente.
+Abra o endereço informado pelo servidor. A migração é aplicada apenas na primeira preparação do banco local. Novas alterações de esquema precisam de novas migrações. O banco local e o de produção são separados.
 
-## Validação
+```bash
+npm test
+npm run build
+```
 
-Os testes de PDF também precisam do `pdftotext`, fornecido pelo pacote Poppler. No Ubuntu/WSL: `sudo apt-get install poppler-utils`. Depois, execute `npm test`.
-
-`npm test` verifica regras, valor, fechamento do prazo, identificação e geração dos PDFs, incluindo múltiplas páginas.
-
-Dependência jsPDF fixada no lockfile. A cópia UMD e a licença em `dist/assets` permitem geração sem CDN. Fontes DejaVu Sans e licença acompanham os arquivos. Para atualizar o jsPDF, instalar e copiar `node_modules/jspdf/dist/jspdf.umd.min.js` para `dist/assets/`.
-
-Fontes oficiais das regras: https://loterias.caixa.gov.br/Paginas/Mega-Sena.aspx e https://www.caixa.gov.br/jogo-responsavel/Paginas/default.aspx (consultadas em 20/12/2026).
+Os testes verificam persistência após reabrir o banco, obrigatoriedade e normalização do contato, validação das dezenas, valor calculado, idempotência, prazo no servidor, tratamento de falhas e conteúdo dos PDFs.
 
 ## Publicação
 
-O site é estático e pode ser hospedado servindo a pasta `dist/`. Não há etapa de compilação. Todos os scripts, fontes e bibliotecas usados pelo site estão nessa pasta; a geração dos PDFs não depende de CDN.
+A aplicação agora precisa do Worker e do binding D1 `DB`. Servir apenas arquivos estáticos não permite gravar os jogos. O manifesto `.openai/hosting.json` declara a configuração da hospedagem. As migrações são incluídas no build e aplicadas na publicação via Sites.
 
-Este repositório contém a versão atual do frontend. A criação do repositório não configura implantação automática nem sincronização com a hospedagem existente.
+O GitHub contém o código; a implantação automática não é configurada por esta alteração. Não versionar `.wrangler/`, `.sites-runtime/`, arquivos de ambiente ou dados reais de participantes.
+
+jsPDF e DejaVu Sans mantêm suas licenças em `public/assets/`. As regras oficiais estão em https://loterias.caixa.gov.br/Paginas/Mega-Sena.aspx.
