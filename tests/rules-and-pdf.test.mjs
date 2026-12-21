@@ -78,7 +78,7 @@ test('nome de cem caracteres não excede a página', () => {
 
 
 test('PDF de outro bolão usa nome, prazo, Pix, favorecido e WhatsApp correspondentes', () => {
-  const original = currentPool;
+  const original = { ...currentPool };
   try {
     configurePool({ ...original, id: 'pool-team', name: 'Bolão da Equipe São João', deadline: '2026-12-30T15:30:00.000Z', pixKey: 'equipe@example.invalid', beneficiary: 'Organizador da Equipe', whatsapp: '5511988880000' });
     const { text } = inspect({ ...base, poolId: 'pool-team' }, 'outro-bolao.pdf');
@@ -88,7 +88,7 @@ test('PDF de outro bolão usa nome, prazo, Pix, favorecido e WhatsApp correspond
 });
 
 test('Pix e favorecido longos paginam sem ultrapassar a área do PDF', () => {
-  const original = currentPool;
+  const original = { ...currentPool };
   try {
     configurePool({ ...original, id: 'long-pool', pixKey: 'x'.repeat(254), beneficiary: 'Favorecido ' + 'de Teste '.repeat(9), name: 'Bolão de teste com dados longos' });
     const { file, text } = inspect({ ...base, games: Array.from({ length: 8 }, () => game) }, 'dados-longos.pdf');
