@@ -10,6 +10,8 @@ Frontend estático para o bolão da Mega da Virada 2026, com publicação no **V
 - Gravação na API antes de gerar o PDF, com reenvios identificados pela mesma chave.
 - PDF com nome, contato, jogos, valor, identificador e instruções de Pix.
 - Envio manual do PDF e comprovante Pix ao organizador pelo WhatsApp.
+- Área do gestor com login por e-mail e senha, tratamento de rate limit e encerramento de sessão.
+- Listagem protegida e paginada de comprovantes, com nome, contato, data, valor, situação e detalhes dos jogos.
 
 Jogos e pagamento devem ser enviados até **28/12/2026 às 12h (Brasília)**. Gerar o PDF e gravar os jogos não confirma pagamento ou participação.
 
@@ -49,6 +51,7 @@ npm test
 ## Produção
 
 - Site público: https://bolao-sena-frontend.vercel.app
+- Área do gestor: https://bolao-sena-frontend.vercel.app/gestor/
 - API: https://bolao-sena-serverless.edu-temarques.workers.dev
 - Disponibilidade da API: https://bolao-sena-serverless.edu-temarques.workers.dev/health
 
@@ -76,7 +79,15 @@ A prévia existente do ChatGPT Sites usa uma cópia separada do projeto, com API
 
 O rascunho permanece no navegador até a resposta da API. Falhas de rede mantêm os dados e a chave para nova tentativa. O PDF só é gerado com confirmação compatível com nome, contato, jogos e valor enviados. Comprovantes em cache são associados à origem da API que gravou os dados.
 
-Não há painel administrativo ou consulta pública dos participantes. O organizador continua conferindo os comprovantes recebidos pelo WhatsApp.
+O painel em `/gestor/` consulta a API autenticada, inclusive após o prazo de novos jogos. A lista permite escolher 10, 25, 50 ou 100 comprovantes por página e abrir as dezenas de cada registro. O total de comprovantes considera toda a listagem; os totais de jogos e valores consideram apenas a página exibida, conforme os rótulos da interface. A conferência dos comprovantes recebidos pelo WhatsApp continua manual; o painel não altera pagamentos ou registros.
+
+## Acesso do gestor
+
+Use uma conta administrativa provisionada na API. Não existe cadastro público ou criação de senha pelo frontend; consulte o comando `npm run manager:create -- --remote` e as instruções administrativas no [repositório serverless](https://github.com/AuronForge/bolao-sena-serverless). Não coloque credenciais em arquivos do frontend ou variáveis públicas do Vercel.
+
+A sessão dura até uma hora e o token permanece apenas na memória da página. Recarregar exige novo login. Sair limpa imediatamente os dados exibidos e solicita a revogação da sessão na API; uma falha nessa solicitação é informada ao gestor. Respostas de sessão expirada também limpam a listagem. O rate limit é aplicado pela API; a interface exibe o tempo de espera informado pelo serviço.
+
+Os testes do gestor simulam login, paginação, detalhes, falhas de rede, rate limit, expiração, logout e respostas atrasadas, sem usar contas reais ou acessar registros de produção.
 
 
 ## Continuidade após abrir o PDF
@@ -86,3 +97,4 @@ A preparação do PDF fica registrada no rascunho junto ao comprovante, antes de
 Comprovantes locais de versões anteriores podem baixar o PDF novamente para registrar esse estado, reutilizando o identificador já gravado. O envio dos anexos continua manual e respeita o prazo do bolão.
 
 Os testes de interface executam o app com JSDOM e módulos VM do Node, simulando a gravação e a entrega do PDF; não enviam dados para a API de produção nem abrem WhatsApp. Os testes separados de PDF usam o jsPDF e as fontes reais.
+

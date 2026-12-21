@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#075b48">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Área do gestor | BolaoSena</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/manager.css">
+  <script type="module" src="/manager.js"></script>
+</head>
+<body class="manager-body">
+  <a class="skip" href="#manager-main">Ir para o conteúdo</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="/" aria-label="BolaoSena, início"><span class="brand-icon" aria-hidden="true">✳</span><span>Bolao<span class="brand-light">Sena</span></span></a>
+      <div class="manager-header-actions">
+        <a class="manager-home" href="/">Voltar aos jogos</a>
+        <button type="button" class="manager-secondary" id="manager-logout" hidden>Sair da conta</button>
+      </div>
+    </div>
+  </header>
+  <main id="manager-main" class="manager-main">
+    <section id="manager-login" class="login-layout" aria-labelledby="login-title">
+      <div class="login-intro">
+        <span class="manager-kicker">MEGA DA VIRADA 2026</span>
+        <h1>Seu bolão,<br>sob controle.</h1>
+        <p>Encontre os comprovantes, confira as dezenas e acompanhe os jogos registrados em um só lugar.</p>
+        <div class="login-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>Acesso reservado ao gestor do bolão</span></div>
+        <div class="intro-mark" aria-hidden="true">✳</div>
+      </div>
+      <div class="login-card">
+        <span class="eyebrow">ÁREA DO GESTOR</span>
+        <h2 id="login-title" tabindex="-1">Entre na sua conta</h2>
+        <p class="manager-muted">Use o e-mail e a senha cadastrados para consultar os registros.</p>
+        <p id="login-message" class="manager-message" role="status" hidden></p>
+        <form id="manager-login-form">
+          <label for="manager-email">E-mail</label>
+          <input id="manager-email" type="email" name="email" autocomplete="username" inputmode="email" maxlength="254" placeholder="seu@email.com" required>
+          <label for="manager-password">Senha</label>
+          <div class="password-field"><input id="manager-password" type="password" name="password" autocomplete="current-password" maxlength="128" required><button type="button" id="toggle-password" aria-label="Mostrar senha" aria-pressed="false">Mostrar</button></div>
+          <p id="login-error" class="manager-error" role="alert" hidden></p>
+          <p id="login-wait" class="manager-muted login-wait" role="status" hidden></p>
+          <button type="submit" class="button button-primary" id="manager-enter">Entrar</button>
+        </form>
+        <p class="login-footer">Sua sessão dura até uma hora. Ao recarregar a página, entre novamente.</p>
+      </div>
+    </section>
+
+    <section id="manager-dashboard" class="manager-dashboard" aria-labelledby="dashboard-title" hidden>
+      <div class="dashboard-heading"><div><span class="eyebrow">ÁREA DO GESTOR</span><h1 id="dashboard-title" tabindex="-1">Registros do bolão</h1><p class="manager-muted">Consulte os jogos gravados pelo site, dos mais recentes para os mais antigos.</p></div><div class="manager-identity"><span id="manager-name"></span><small id="manager-session-time"></small></div></div>
+      <div class="manager-stats" aria-label="Resumo dos registros">
+        <div><span>Comprovantes registrados</span><strong id="stats-records">—</strong><small>Total de registros no bolão</small></div>
+        <div><span>Jogos nesta página</span><strong id="stats-games">—</strong><small>Soma dos jogos exibidos abaixo</small></div>
+        <div><span>Valor nesta página</span><strong id="stats-amount">—</strong><small>Valor dos jogos, sem confirmação de Pix</small></div>
+      </div>
+      <div class="manager-records card">
+        <div class="records-toolbar"><div><h2>Comprovantes registrados</h2><p class="manager-muted">Um comprovante pode conter vários jogos da mesma pessoa.</p></div><button type="button" class="manager-secondary" id="manager-refresh"><span aria-hidden="true">↻</span> Atualizar</button></div>
+        <div class="records-controls"><p id="records-status" class="manager-muted" role="status" aria-live="polite"></p><label for="manager-page-size">Por página <select id="manager-page-size"><option value="10">10</option><option value="25">25</option><option value="50">50</option><option value="100">100</option></select></label></div>
+        <div id="records-loading" class="records-placeholder" role="status" hidden><span class="manager-spinner" aria-hidden="true"></span>Carregando os registros…</div>
+        <div id="records-error" class="records-placeholder error-placeholder" hidden><strong>Não foi possível carregar os registros.</strong><p id="records-error-message"></p><button type="button" class="manager-secondary" id="manager-retry">Tentar novamente</button></div>
+        <div id="records-empty" class="records-placeholder" hidden><span class="empty-symbol" aria-hidden="true">☷</span><h3>Nenhum registro por aqui</h3><p>Os comprovantes aparecerão nesta área quando os participantes gravarem seus jogos.</p></div>
+        <div id="records-table-wrap" class="records-table-wrap" hidden>
+          <table class="records-table" role="table"><caption class="sr-only">Comprovantes com participante, contato, data, quantidade de jogos, valor e situação</caption><thead><tr role="row"><th scope="col">Participante</th><th scope="col">Registro</th><th scope="col">Jogos</th><th scope="col">Valor</th><th scope="col">Situação</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead><tbody id="manager-records-body"></tbody></table>
+        </div>
+        <div class="records-pagination"><span id="manager-page-label">Sem páginas</span><div><button type="button" class="manager-secondary" id="manager-prev" disabled>← Anterior</button><button type="button" class="manager-secondary" id="manager-next" disabled>Próxima →</button></div></div>
+      </div>
+      <p class="manager-footnote"><span aria-hidden="true">ⓘ</span> O registro dos jogos não confirma pagamento ou participação. Confira o PDF e o Pix recebidos pelo WhatsApp antes de confirmar a participação.</p>
+    </section>
+  </main>
+  <footer class="manager-footer"><span>BolaoSena · Mega da Virada 2026</span><a href="/">Página dos participantes</a></footer>
+
+  <dialog id="manager-detail" class="manager-detail" aria-labelledby="detail-title"><div class="detail-heading"><div><span class="eyebrow">COMPROVANTE</span><h2 id="detail-title"></h2></div><button type="button" id="detail-close" class="icon-button" aria-label="Fechar detalhes">✕</button></div><p id="detail-id" class="detail-id"></p><dl class="detail-info"><div><dt>Contato</dt><dd id="detail-phone"></dd></div><div><dt>Data do registro · Brasília</dt><dd id="detail-date"></dd></div><div><dt>Valor dos jogos</dt><dd id="detail-amount"></dd></div><div><dt>Situação</dt><dd id="detail-status"></dd></div></dl><h3>Dezenas registradas</h3><ol id="detail-games" class="detail-games"></ol><p class="manager-muted detail-note">Confira estes jogos com o PDF recebido do participante. Os dados aqui representam o registro no site.</p></dialog>
+</body>
+</html>
