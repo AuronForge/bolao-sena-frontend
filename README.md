@@ -79,7 +79,7 @@ A prévia existente do ChatGPT Sites usa uma cópia separada do projeto, com API
 
 O rascunho permanece no navegador até a resposta da API. Falhas de rede mantêm os dados e a chave para nova tentativa. O PDF só é gerado com confirmação compatível com nome, contato, jogos e valor enviados. Comprovantes em cache são associados à origem da API que gravou os dados.
 
-O painel em `/gestor/` consulta a API autenticada, inclusive após o prazo de novos jogos. A lista permite escolher 10, 25, 50 ou 100 comprovantes por página e abrir as dezenas de cada registro. O total de comprovantes considera toda a listagem; os totais de jogos e valores consideram apenas a página exibida, conforme os rótulos da interface. A conferência dos comprovantes recebidos pelo WhatsApp continua manual; o painel não altera pagamentos ou registros.
+O painel em `/gestor/` consulta a API autenticada, inclusive após o prazo de novos jogos. A lista permite escolher 10, 25, 50 ou 100 comprovantes por página e abrir as dezenas de cada registro. O total de comprovantes considera toda a listagem; os totais de jogos e valores consideram apenas a página exibida, conforme os rótulos da interface. A conferência dos comprovantes recebidos pelo WhatsApp continua manual; o organizador pode registrar conferência manual ou cancelamento, com observação e histórico nos detalhes do comprovante.
 
 ## Acesso do gestor
 
@@ -98,3 +98,13 @@ Comprovantes locais de versões anteriores podem baixar o PDF novamente para reg
 
 Os testes de interface executam o app com JSDOM e módulos VM do Node, simulando a gravação e a entrega do PDF; não enviam dados para a API de produção nem abrem WhatsApp. Os testes separados de PDF usam o jsPDF e as fontes reais.
 
+
+## Bolões por organizador
+
+Após entrar em `/gestor/`, a página **Meus bolões** lista exclusivamente os bolões do organizador autenticado. É possível criar e editar rascunhos com nome, prazo no horário de Brasília, chave Pix, favorecido e WhatsApp. Abrir congela esses dados e libera o link `/?bolao=<id>`; encerrar bloqueia novos jogos de forma definitiva. As regras continuam sendo seis dezenas, R$ 6,00 por jogo e partilha igual por pessoa confirmada. O prazo e o Pix originais acima se referem somente ao bolão original.
+
+Nos detalhes de cada comprovante, o organizador pode confirmar manualmente o recebimento ou cancelar a participação com observação obrigatória. A confirmação exige ciência de que os jogos e o Pix foram conferidos no banco. O histórico é consultado no mesmo detalhe. O painel não integra pagamento bancário, não calcula/transfere prêmios e não registra apostas na CAIXA.
+
+A página dos participantes carrega os dados públicos do bolão antes de permitir o uso; uma falha bloqueia os jogos sem apresentar o Pix de outro bolão. Nome, prazo, Pix e WhatsApp do bolão escolhido também são utilizados no PDF e na mensagem de WhatsApp. Cada bolão tem seu rascunho local separado; o bolão original preserva o rascunho anterior.
+
+**Ordem de ativação:** aplicar a migração `0004_pools.sql` e publicar a nova API Cloudflare antes de publicar este frontend. O frontend anterior não é uma ferramenta para administrar vários bolões. Consulte [o procedimento e os endpoints da API](https://github.com/AuronForge/bolao-sena-serverless/blob/main/docs/pools.md), incluindo a atribuição do bolão original caso ainda não tenha proprietário.

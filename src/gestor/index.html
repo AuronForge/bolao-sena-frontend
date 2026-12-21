@@ -35,31 +35,40 @@
         <span class="eyebrow">ÁREA DO GESTOR</span>
         <h2 id="login-title" tabindex="-1">Entre na sua conta</h2>
         <p class="manager-muted">Use o e-mail e a senha cadastrados para consultar os registros.</p>
-        <p id="login-message" class="manager-message" role="status" hidden></p>
+        <output id="login-message" class="manager-message" hidden></output>
         <form id="manager-login-form">
           <label for="manager-email">E-mail</label>
           <input id="manager-email" type="email" name="email" autocomplete="username" inputmode="email" maxlength="254" placeholder="seu@email.com" required>
           <label for="manager-password">Senha</label>
           <div class="password-field"><input id="manager-password" type="password" name="password" autocomplete="current-password" maxlength="128" required><button type="button" id="toggle-password" aria-label="Mostrar senha" aria-pressed="false">Mostrar</button></div>
           <p id="login-error" class="manager-error" role="alert" hidden></p>
-          <p id="login-wait" class="manager-muted login-wait" role="status" hidden></p>
+          <output id="login-wait" class="manager-muted login-wait" hidden></output>
           <button type="submit" class="button button-primary" id="manager-enter">Entrar</button>
         </form>
         <p class="login-footer">Sua sessão dura até uma hora. Ao recarregar a página, entre novamente.</p>
       </div>
     </section>
 
+    <section id="manager-pools" hidden aria-labelledby="pools-title">
+      <div class="dashboard-heading"><div><span class="eyebrow">ÁREA DO ORGANIZADOR</span><h1 id="pools-title" tabindex="-1">Meus bolões</h1><p class="manager-muted">Crie um bolão, compartilhe o link e acompanhe as participações.</p></div><button class="button button-primary pool-create" id="pool-new" type="button">＋ Criar bolão</button></div>
+      <output id="pools-message" class="manager-message" hidden></output>
+      <output id="pools-loading" class="records-placeholder" hidden>Carregando seus bolões…</output>
+      <div id="pools-error" class="records-placeholder" hidden><p id="pools-error-text" role="alert"></p><button class="manager-secondary" id="pools-retry" type="button">Tentar novamente</button></div>
+      <div id="pools-empty" class="records-placeholder" hidden><h2>Seu primeiro bolão começa aqui</h2><p>Crie um rascunho e confira os dados antes de abrir as participações.</p></div>
+      <div id="pools-list" class="pools-grid"></div>
+      <div class="records-pagination"><span id="pools-pagination"></span><div><button class="manager-secondary" id="pools-prev" type="button">← Anterior</button><button class="manager-secondary" id="pools-next" type="button">Próxima →</button></div></div>
+    </section>
     <section id="manager-dashboard" class="manager-dashboard" aria-labelledby="dashboard-title" hidden>
-      <div class="dashboard-heading"><div><span class="eyebrow">ÁREA DO GESTOR</span><h1 id="dashboard-title" tabindex="-1">Registros do bolão</h1><p class="manager-muted">Consulte os jogos gravados pelo site, dos mais recentes para os mais antigos.</p></div><div class="manager-identity"><span id="manager-name"></span><small id="manager-session-time"></small></div></div>
-      <div class="manager-stats" aria-label="Resumo dos registros">
+      <button class="manager-home pool-back" id="pools-back" type="button">← Meus bolões</button><div class="dashboard-heading"><div><span class="eyebrow">ÁREA DO GESTOR</span><h1 id="dashboard-title" tabindex="-1">Registros do bolão</h1><p class="manager-muted">Consulte os jogos gravados pelo site, dos mais recentes para os mais antigos.</p></div><div class="manager-identity"><span id="manager-name"></span><small id="manager-session-time"></small></div></div>
+      <div id="pool-summary" class="pool-summary"></div><output id="pool-action-message" class="manager-message" hidden></output><div class="pool-actions"><button class="manager-secondary" id="pool-edit" type="button">Editar rascunho</button><button class="manager-secondary" id="pool-open" type="button">Abrir bolão</button><button class="manager-secondary" id="pool-close" type="button">Encerrar bolão</button><button class="manager-secondary" id="pool-copy" type="button">Copiar link de participação</button></div><div class="manager-stats" aria-label="Resumo dos registros">
         <div><span>Comprovantes registrados</span><strong id="stats-records">—</strong><small>Total de registros no bolão</small></div>
         <div><span>Jogos nesta página</span><strong id="stats-games">—</strong><small>Soma dos jogos exibidos abaixo</small></div>
         <div><span>Valor nesta página</span><strong id="stats-amount">—</strong><small>Valor dos jogos, sem confirmação de Pix</small></div>
       </div>
       <div class="manager-records card">
         <div class="records-toolbar"><div><h2>Comprovantes registrados</h2><p class="manager-muted">Um comprovante pode conter vários jogos da mesma pessoa.</p></div><button type="button" class="manager-secondary" id="manager-refresh"><span aria-hidden="true">↻</span> Atualizar</button></div>
-        <div class="records-controls"><p id="records-status" class="manager-muted" role="status" aria-live="polite"></p><label for="manager-page-size">Por página <select id="manager-page-size"><option value="10">10</option><option value="25">25</option><option value="50">50</option><option value="100">100</option></select></label></div>
-        <div id="records-loading" class="records-placeholder" role="status" hidden><span class="manager-spinner" aria-hidden="true"></span>Carregando os registros…</div>
+        <div class="records-controls"><output id="records-status" class="manager-muted" aria-live="polite"></output><label for="manager-page-size">Por página <select id="manager-page-size"><option value="10">10</option><option value="25">25</option><option value="50">50</option><option value="100">100</option></select></label></div>
+        <output id="records-loading" class="records-placeholder" hidden><span class="manager-spinner" aria-hidden="true"></span>Carregando os registros…</output>
         <div id="records-error" class="records-placeholder error-placeholder" hidden><strong>Não foi possível carregar os registros.</strong><p id="records-error-message"></p><button type="button" class="manager-secondary" id="manager-retry">Tentar novamente</button></div>
         <div id="records-empty" class="records-placeholder" hidden><span class="empty-symbol" aria-hidden="true">☷</span><h3>Nenhum registro por aqui</h3><p>Os comprovantes aparecerão nesta área quando os participantes gravarem seus jogos.</p></div>
         <div id="records-table-wrap" class="records-table-wrap" hidden>
@@ -67,11 +76,12 @@
         </div>
         <div class="records-pagination"><span id="manager-page-label">Sem páginas</span><div><button type="button" class="manager-secondary" id="manager-prev" disabled>← Anterior</button><button type="button" class="manager-secondary" id="manager-next" disabled>Próxima →</button></div></div>
       </div>
-      <p class="manager-footnote"><span aria-hidden="true">ⓘ</span> O registro dos jogos não confirma pagamento ou participação. Confira o PDF e o Pix recebidos pelo WhatsApp antes de confirmar a participação.</p>
+      <p class="manager-footnote"><span aria-hidden="true">ⓘ</span> O registro dos jogos não confirma pagamento ou participação. Confira o PDF e o Pix recebidos pelo WhatsApp antes de confirmar a participação nos detalhes do comprovante.</p>
     </section>
   </main>
   <footer class="manager-footer"><span>BolaoSena · Mega da Virada 2026</span><a href="/">Página dos participantes</a></footer>
 
-  <dialog id="manager-detail" class="manager-detail" aria-labelledby="detail-title"><div class="detail-heading"><div><span class="eyebrow">COMPROVANTE</span><h2 id="detail-title"></h2></div><button type="button" id="detail-close" class="icon-button" aria-label="Fechar detalhes">✕</button></div><p id="detail-id" class="detail-id"></p><dl class="detail-info"><div><dt>Contato</dt><dd id="detail-phone"></dd></div><div><dt>Data do registro · Brasília</dt><dd id="detail-date"></dd></div><div><dt>Valor dos jogos</dt><dd id="detail-amount"></dd></div><div><dt>Situação</dt><dd id="detail-status"></dd></div></dl><h3>Dezenas registradas</h3><ol id="detail-games" class="detail-games"></ol><p class="manager-muted detail-note">Confira estes jogos com o PDF recebido do participante. Os dados aqui representam o registro no site.</p></dialog>
+  <dialog id="manager-detail" class="manager-detail" aria-labelledby="detail-title"><div class="detail-heading"><div><span class="eyebrow">COMPROVANTE</span><h2 id="detail-title">Detalhes do comprovante</h2></div><button type="button" id="detail-close" class="icon-button" aria-label="Fechar detalhes">✕</button></div><p id="detail-id" class="detail-id"></p><dl class="detail-info"><div><dt>Contato</dt><dd id="detail-phone"></dd></div><div><dt>Data do registro · Brasília</dt><dd id="detail-date"></dd></div><div><dt>Valor dos jogos</dt><dd id="detail-amount"></dd></div><div><dt>Situação</dt><dd id="detail-status"></dd></div></dl><h3>Dezenas registradas</h3><ol id="detail-games" class="detail-games"></ol><section id="detail-management" class="detail-management"><h3>Conferência manual</h3><p class="manager-muted">Confirme somente após conferir o recebimento dos jogos e do Pix no seu banco. O cancelamento é definitivo.</p><label for="detail-reason">Observação da conferência ou motivo do cancelamento</label><textarea id="detail-reason" maxlength="300" minlength="3" rows="3"></textarea><label class="detail-ack"><input id="detail-ack" type="checkbox"> Conferi os jogos e o recebimento do Pix no meu banco.</label><div class="pool-actions"><button class="manager-secondary" id="detail-confirm" type="button">Confirmar pagamento</button><button class="manager-secondary" id="detail-cancel" type="button">Cancelar participação</button></div></section><output id="detail-action-message" class="manager-message" hidden></output><section class="detail-history"><h3>Histórico da participação</h3><button class="manager-secondary" id="detail-history-load" type="button">Consultar histórico</button><output id="detail-history-message" class="manager-muted"></output><ol id="detail-history-list"></ol></section><p class="manager-muted detail-note">Confira estes jogos com o PDF recebido do participante. Os dados aqui representam o registro no site.</p></dialog>
+<dialog id="pool-dialog" class="manager-detail" aria-labelledby="pool-form-title"><div class="detail-heading"><h2 id="pool-form-title">Criar bolão</h2><button type="button" id="pool-dialog-close" class="icon-button" aria-label="Fechar cadastro">✕</button></div><p class="manager-muted">Comece com um rascunho. Jogos de 6 dezenas a R$ 6,00, com partilha igual por pessoa confirmada.</p><form id="pool-form" class="pool-form"><label for="pool-name">Nome do bolão</label><input id="pool-name" maxlength="100" minlength="2" required><label for="pool-deadline">Prazo dos jogos e Pix · Brasília (UTC−3)</label><input id="pool-deadline" type="datetime-local" required><label for="pool-pix">Chave Pix</label><input id="pool-pix" maxlength="254" required><label for="pool-beneficiary">Nome do favorecido do Pix</label><input id="pool-beneficiary" maxlength="100" minlength="2" required><label for="pool-whatsapp">WhatsApp do organizador, com DDD</label><input id="pool-whatsapp" type="tel" maxlength="25" placeholder="(11) 99999-9999" required><p id="pool-form-error" class="manager-error" role="alert" hidden></p><button class="button button-primary" id="pool-save" type="submit">Salvar rascunho</button></form></dialog>
 </body>
 </html>
