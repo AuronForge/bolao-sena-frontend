@@ -440,13 +440,13 @@ $("manager-retry").addEventListener("click", loadPage);
 $("manager-prev").addEventListener("click", () => {
   if (page > 1 && !listBusy) {
     page--;
-    loadPage();
+    void loadPage();
   }
 });
 $("manager-next").addEventListener("click", () => {
   if (page < totalPages && !listBusy) {
     page++;
-    loadPage();
+    void loadPage();
   }
 });
 $("manager-page-size").addEventListener("change", () => {
@@ -454,7 +454,7 @@ $("manager-page-size").addEventListener("change", () => {
   if ([10, 25, 50, 100].includes(size)) {
     pageSize = size;
     page = 1;
-    loadPage();
+    void loadPage();
   }
 });
 $("detail-close").addEventListener("click", () => {
