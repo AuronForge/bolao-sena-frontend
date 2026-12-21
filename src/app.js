@@ -7,7 +7,6 @@ const $ = id => document.getElementById(id);
 const storageKey = 'bolaosena-2026-draft-v1';
 const selected = new Set();
 let games = [], receipt = null, submissionKey = null, fontsPromise, toastTimer;
-let downloadedThisSession = false;
 
 function toast(message) { $('toast').textContent = message; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, 5000); }
 function save() {
@@ -15,13 +14,23 @@ function save() {
   catch { toast('Não foi possível salvar o rascunho neste navegador. Baixe o PDF para guardar seus jogos.'); }
 }
 function invalidateReceipt() {
-  receipt = null; submissionKey = null; downloadedThisSession = false;
+  receipt = null; submissionKey = null;
   $('save-status').hidden = true;
   $('send-whatsapp').disabled = true;
   $('download-pdf').querySelector('span').textContent = 'Baixar comprovante em PDF';
   $('send-help').textContent = 'Baixe o PDF e anexe-o no WhatsApp junto com o comprovante do Pix. Os arquivos não são enviados automaticamente.';
 }
 function currentState() { return { name: normalizeName($('participant-name').value), phone: normalizePhone($('participant-phone').value), games }; }
+function hasPreparedReceipt() {
+  const state = currentState();
+  return receipt?.saved === true && receipt.pdfPrepared === true && receipt.snapshot === receiptSnapshot(state.name, state.games, state.phone);
+}
+function participantChanged() {
+  const state = currentState();
+  // Autofill and back/forward navigation can emit input without changing the participant.
+  if (!receipt || receipt.snapshot !== receiptSnapshot(state.name, state.games, state.phone)) invalidateReceipt();
+  showError(''); save(); refreshDeadline();
+}
 function showError(message) { $('form-error').textContent = message; $('form-error').hidden = !message; }
 function restore() {
   try {
@@ -83,9 +92,10 @@ function renderGames() {
 }
 function refreshDeadline() {
   $('closed-banner').hidden = !isClosed(); renderSelection();
-  $('send-whatsapp').disabled = isClosed() || !downloadedThisSession;
+  const prepared = hasPreparedReceipt();
+  $('send-whatsapp').disabled = isClosed() || !prepared;
   for (const button of document.querySelectorAll('.steps li')) button.classList.remove('step-current');
-  document.querySelectorAll('.steps li')[downloadedThisSession ? 2 : games.length ? 1 : 0].classList.add('step-current');
+  document.querySelectorAll('.steps li')[prepared ? 2 : games.length ? 1 : 0].classList.add('step-current');
 }
 function checkUnaddedSelection() {
   if (!selected.size) return true;
@@ -108,6 +118,10 @@ function loadFonts() {
 function showSavedStatus() {
   $('save-status').textContent = `Jogos gravados · ${receipt.id}. Aguardando conferência do pagamento.`;
   $('save-status').hidden = false;
+  if (hasPreparedReceipt()) {
+    $('download-pdf').querySelector('span').textContent = 'Baixar PDF novamente';
+    $('send-help').textContent = `PDF ${receipt.id} preparado. No WhatsApp, anexe esse PDF e o comprovante do Pix manualmente.`;
+  }
 }
 async function getReceipt() {
   const state = currentState(), snapshot = receiptSnapshot(state.name, state.games, state.phone);
@@ -141,8 +155,8 @@ $('clear-games').addEventListener('click', () => {
   if (!confirm('Excluir todos os jogos deste rascunho?')) return;
   games = []; selected.clear(); invalidateReceipt(); renderGames(); refreshDeadline(); save(); toast('Jogos excluídos deste navegador.');
 });
-$('participant-name').addEventListener('input', () => { invalidateReceipt(); showError(''); save(); });
-$('participant-phone').addEventListener('input', () => { invalidateReceipt(); showError(''); save(); });
+$('participant-name').addEventListener('input', participantChanged);
+$('participant-phone').addEventListener('input', participantChanged);
 $('copy-pix').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(PIX_KEY); toast('Chave Pix copiada: 11979830357'); $('copy-pix').querySelector('span').textContent = 'Chave copiada!'; setTimeout(() => { $('copy-pix').querySelector('span').textContent = 'Copiar chave Pix'; }, 3500); }
   catch { toast('Copie a chave Pix: 11979830357'); }
@@ -163,8 +177,15 @@ $('download-pdf').addEventListener('click', async () => {
     const savedReceipt = await getReceipt();
     button.querySelector('span').textContent = 'Preparando PDF…';
     const pdf = createReceiptPdf(window.jspdf.jsPDF, savedReceipt, regular, bold);
-    pdf.save(`BolaoSena-${savedReceipt.id}.pdf`);
-    downloadedThisSession = true; save(); refreshDeadline();
+    // Persist before handing off the file: mobile browsers may open it and reload this page.
+    const previouslyPrepared = savedReceipt.pdfPrepared === true;
+    savedReceipt.pdfPrepared = true; save(); refreshDeadline();
+    try {
+      await pdf.save(`BolaoSena-${savedReceipt.id}.pdf`, { returnPromise: true });
+    } catch (error) {
+      savedReceipt.pdfPrepared = previouslyPrepared; save(); refreshDeadline();
+      throw error;
+    }
     button.querySelector('span').textContent = 'Baixar PDF novamente';
     $('send-help').textContent = `PDF ${savedReceipt.id} preparado. No WhatsApp, anexe esse PDF e o comprovante do Pix manualmente.`;
     toast('Jogos gravados e PDF preparado! Envie os dois comprovantes ao organizador.');
@@ -173,7 +194,7 @@ $('download-pdf').addEventListener('click', async () => {
 });
 $('send-whatsapp').addEventListener('click', () => {
   if (isClosed()) { refreshDeadline(); toast('O prazo para envio de novos jogos encerrou.'); return; }
-  if (!downloadedThisSession || !receipt || validateParticipant(currentState()) || !checkUnaddedSelection()) return;
+  if (!hasPreparedReceipt() || validateParticipant(currentState()) || !checkUnaddedSelection()) return;
   window.open(`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(whatsappText(receipt))}`, '_blank', 'noopener,noreferrer');
 });
 const rules = $('rules-dialog');
@@ -184,3 +205,4 @@ window.addEventListener('storage', event => { if (event.key === storageKey) toas
 restore(); renderGames(); refreshDeadline();
 setInterval(refreshDeadline, 15000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshDeadline(); });
+

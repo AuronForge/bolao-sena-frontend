@@ -27,7 +27,7 @@ Este repositório não executa o servidor nem acessa o banco diretamente.
 
 ## Executar localmente
 
-Requisitos: Node.js 24 e npm. Os testes de PDF também usam `pdftotext`, do Poppler (`sudo apt-get install poppler-utils` no Ubuntu/WSL).
+Requisitos: Node.js 24.15 ou superior e npm. Os testes de PDF também usam `pdftotext`, do Poppler (`sudo apt-get install poppler-utils` no Ubuntu/WSL).
 
 ```bash
 npm ci
@@ -77,3 +77,12 @@ A prévia existente do ChatGPT Sites usa uma cópia separada do projeto, com API
 O rascunho permanece no navegador até a resposta da API. Falhas de rede mantêm os dados e a chave para nova tentativa. O PDF só é gerado com confirmação compatível com nome, contato, jogos e valor enviados. Comprovantes em cache são associados à origem da API que gravou os dados.
 
 Não há painel administrativo ou consulta pública dos participantes. O organizador continua conferindo os comprovantes recebidos pelo WhatsApp.
+
+
+## Continuidade após abrir o PDF
+
+A preparação do PDF fica registrada no rascunho junto ao comprovante, antes de o navegador abrir ou baixar o arquivo. O botão Continuar no WhatsApp é habilitado nessa etapa e recuperado ao voltar ou recarregar a página, desde que o comprovante pertença à mesma API e aos mesmos dados e jogos. Mudanças reais no nome, contato ou jogos invalidam essa liberação; eventos de preenchimento automático com os mesmos dados normalizados a preservam. Falhas de gravação ou de preparação do primeiro PDF mantêm o botão bloqueado.
+
+Comprovantes locais de versões anteriores podem baixar o PDF novamente para registrar esse estado, reutilizando o identificador já gravado. O envio dos anexos continua manual e respeita o prazo do bolão.
+
+Os testes de interface executam o app com JSDOM e módulos VM do Node, simulando a gravação e a entrega do PDF; não enviam dados para a API de produção nem abrem WhatsApp. Os testes separados de PDF usam o jsPDF e as fontes reais.
