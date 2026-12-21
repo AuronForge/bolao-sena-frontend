@@ -1,3 +1,4 @@
+import { currentPool, deadlineText } from './pool-context.js';
 import { PRICE_CENTS, PIX_KEY, BENEFICIARY, formatMoney, formatNumber, formatPhone, validateParticipant } from './model.js';
 
 export function createReceiptPdf(jsPDF, receipt, regularFont, boldFont) {
@@ -19,13 +20,14 @@ export function createReceiptPdf(jsPDF, receipt, regularFont, boldFont) {
   const paragraph = (content, size = 9.5, bold = false, color = muted, lineHeight = 15) => {
     doc.setFont('BolaoSans', bold ? 'bold' : 'normal'); doc.setFontSize(size);
     const lines = doc.splitTextToSize(content, width - 24);
-    for (const line of lines) { text(line, margin + 12, y, size, bold, color); y += lineHeight; }
+    for (const line of lines) { ensureSpace(lineHeight); text(line, margin + 12, y, size, bold, color); y += lineHeight; }
   };
   const header = () => {
     doc.setFillColor(...green); doc.rect(0, 0, W, 94, 'F');
     text('BolaoSena', margin, 40, 24, true, [255, 255, 255]);
-    text('MEGA DA VIRADA 2026', W - margin, 37, 8, true, [212, 243, 153], { align: 'right' });
-    text('Comprovante dos jogos', margin, 71, 14, false, [255, 255, 255]);
+    text('MEGA-SENA · 6 DEZENAS', W - margin, 37, 8, true, [212, 243, 153], { align: 'right' });
+    doc.setFontSize(10); const poolLines = doc.splitTextToSize(currentPool.name, width);
+    poolLines.slice(0, 2).forEach((line, i) => text(line, margin, 69 + i * 13, 10, true, [255, 255, 255]));
     text('PARTICIPANTE', margin, 121, 8, true, muted);
     doc.setFont('BolaoSans', 'bold'); doc.setFontSize(13);
     const nameLines = doc.splitTextToSize(receipt.name, width);
@@ -35,7 +37,7 @@ export function createReceiptPdf(jsPDF, receipt, regularFont, boldFont) {
     text(`Identificador: ${receipt.id}`, margin, 165 + offset, 8.5, true);
     text(`Gerado em ${date} (Brasília)`, margin, 181 + offset, 8.5, false, muted);
     doc.setFillColor(255, 245, 222); doc.roundedRect(margin, 198 + offset, width, 42, 5, 5, 'F');
-    text('AGUARDANDO CONFIRMAÇÃO DO ORGANIZADOR', margin + 12, 216 + offset, 9, true, [108, 75, 20]);
+    text(receipt.status === 'cancelled' ? 'REGISTRO CANCELADO PELO ORGANIZADOR' : receipt.status === 'confirmed' ? 'CONFERIDO PELO ORGANIZADOR · RESUMO PARTICULAR' : 'AGUARDANDO CONFIRMAÇÃO DO ORGANIZADOR', margin + 12, 216 + offset, 9, true, [108, 75, 20]);
     text('Este documento não comprova pagamento ou aposta registrada na CAIXA.', margin + 12, 231 + offset, 8, false, [108, 75, 20]);
     y = 267 + offset;
   };
@@ -66,14 +68,14 @@ export function createReceiptPdf(jsPDF, receipt, regularFont, boldFont) {
   text(`Total: ${formatMoney(receipt.games.length * PRICE_CENTS)}`, W - margin - 14, y + 31, 15, true, [255, 255, 255], { align: 'right' });
   y += 77; ensureSpace(122);
   text('DADOS PARA O PIX', margin + 12, y, 9, true, green); y += 21;
-  paragraph(`Chave celular: ${PIX_KEY}`, 11, true, ink, 17); y += 2;
+  paragraph(`Chave Pix: ${PIX_KEY}`, 11, true, ink, 17); y += 2;
   paragraph(`Favorecido: ${BENEFICIARY}`, 10, false, ink); y += 6;
   paragraph('Confira o favorecido no aplicativo do seu banco antes de concluir o pagamento.', 8.5); y += 17;
   ensureSpace(160);
   text('COMO EFETIVAR SUA PARTICIPAÇÃO', margin + 12, y, 9, true, green); y += 21;
   paragraph('1. Faça o Pix do valor total dos seus jogos.'); y += 4;
-  paragraph('2. Envie este PDF e o comprovante do Pix para +55 11 97983-0357.'); y += 4;
-  paragraph('3. Os jogos e o pagamento devem ser enviados até 28/12/2026 às 12h (horário de Brasília).', 9.5, true, ink); y += 4;
+  paragraph(`2. Envie este PDF e o comprovante do Pix para +${currentPool.whatsapp}.`); y += 4;
+  paragraph(`3. Os jogos e o pagamento devem ser enviados até ${deadlineText()} (horário de Brasília).`, 9.5, true, ink); y += 4;
   paragraph('4. Aguarde a conferência e a confirmação do organizador pelo WhatsApp.'); y += 18;
   ensureSpace(125);
   text('PARTILHA DO PRÊMIO', margin + 12, y, 9, true, green); y += 20;
@@ -87,3 +89,4 @@ export function createReceiptPdf(jsPDF, receipt, regularFont, boldFont) {
   }
   return doc;
 }
+

@@ -1,10 +1,48 @@
+import { currentPool, configurePool, validPoolId, deadlineText } from './pool-context.js';
 import { API_BASE_URL } from './config.js';
 import { saveParticipation } from './api.js';
 import { PRICE_CENTS, PIX_KEY, WHATSAPP, formatMoney, formatNumber, isClosed, validateGame, normalizeName, normalizePhone, validateParticipant, receiptSnapshot, whatsappText } from './model.js';
 import { createReceiptPdf } from './receipt.js';
 
 const $ = id => document.getElementById(id);
-const storageKey = 'bolaosena-2026-draft-v1';
+const requestedPoolId = new URLSearchParams(window.location.search).get('bolao');
+const storageKey = requestedPoolId && requestedPoolId !== 'mega-virada-2026' ? 'bolaosena-pool-' + requestedPoolId + '-v1' : 'bolaosena-2026-draft-v1';
+{
+  const effectivePoolId = requestedPoolId ?? 'mega-virada-2026';
+  document.querySelector('.contact-link').hidden = true;
+  document.querySelector('main').inert = true;
+  const loading = document.createElement('p'); loading.className = 'closed-banner'; loading.setAttribute('role', 'status'); loading.textContent = 'Carregando os dados do bolão…'; document.querySelector('main').before(loading);
+  try {
+    if (!validPoolId(effectivePoolId)) throw new Error('Link de bolão inválido.');
+    const response = await fetch(`${API_BASE_URL}/api/pools/${encodeURIComponent(effectivePoolId)}`, { cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(20000) });
+    const result = await response.json();
+    if (!response.ok) throw new Error(response.status === 404 ? 'Bolão não encontrado ou ainda não aberto.' : 'Não foi possível carregar o bolão. Atualize a página para tentar novamente.');
+    if (result.pool?.id !== effectivePoolId || result.pool.status === 'draft') throw new Error('O bolão não está disponível.');
+    configurePool(result.pool);
+    applyPoolContent(); document.querySelector('.contact-link').hidden = false; loading.remove(); document.querySelector('main').inert = false;
+  } catch (error) {
+    loading.textContent = error.message || 'Não foi possível carregar o bolão. Atualize a página.';
+    document.querySelector('main').hidden = true;
+    const retry = document.createElement('button'); retry.className = 'text-button'; retry.textContent = 'Tentar novamente'; retry.addEventListener('click', () => window.location.reload()); loading.append(' ', retry);
+    throw error;
+  }
+}
+function applyPoolContent() {
+  document.title = currentPool.name + ' | BolaoSena';
+  document.querySelector('.hero-copy .eyebrow').textContent = 'NOSSO BOLÃO · MEGA-SENA'; $('page-title').textContent = currentPool.name;
+  const deadline = deadlineText();
+  document.querySelector('.deadline-card strong').textContent = deadline.replace(' às ', ' · ');
+  document.querySelector('.pix-key').textContent = currentPool.pixKey; document.querySelector('.pix-box p').textContent = currentPool.beneficiary;
+  document.querySelector('.pix-heading>span').textContent = 'Chave Pix';
+  document.querySelector('.contact-link').href = 'https://wa.me/' + currentPool.whatsapp;
+  document.querySelector('.notice p').textContent = 'Gerar o PDF não confirma a participação. Envie seus jogos e pagamento até ' + deadline + ' (Brasília) e aguarde a conferência.';
+  document.querySelector('.how-it-works>div:nth-child(3) p').textContent = 'Faça o Pix do total e envie o PDF e o comprovante para +' + currentPool.whatsapp + '.';
+  document.querySelector('.dialog-intro').textContent = currentPool.name + '.';
+  const rules = document.querySelectorAll('.rules-list li');
+  rules[3].textContent = 'O prazo para envio dos jogos e do comprovante do Pix é ' + deadline + ' (Brasília).';
+  rules[4].textContent = 'O Pix deve cobrir o total dos jogos. Envie o PDF e o comprovante para +' + currentPool.whatsapp + '.';
+}
+
 const selected = new Set();
 let games = [], receipt = null, submissionKey = null, fontsPromise, toastTimer;
 
@@ -40,7 +78,7 @@ function restore() {
     if (typeof data.phone === 'string') $('participant-phone').value = data.phone.slice(0, 25);
     if (data.apiOrigin === API_BASE_URL && typeof data.submissionKey === 'string' && /^[0-9a-f-]{36}$/i.test(data.submissionKey)) submissionKey = data.submissionKey;
     if (Array.isArray(data.games)) games = data.games.filter(validateGame).map(g => [...g].sort((a, b) => a - b));
-    if (data.apiOrigin === API_BASE_URL && data.receipt?.saved === true && typeof data.receipt.id === 'string' && /^BS26-[A-Z0-9-]{8,50}$/.test(data.receipt.id) && Number.isFinite(Date.parse(data.receipt.createdAt)) && data.receipt.snapshot === receiptSnapshot($('participant-name').value, games, $('participant-phone').value)) {
+    if (data.apiOrigin === API_BASE_URL && data.receipt?.saved === true && (!requestedPoolId || requestedPoolId === 'mega-virada-2026' || data.receipt.poolId === requestedPoolId) && typeof data.receipt.id === 'string' && /^BS26-[A-Z0-9-]{8,50}$/.test(data.receipt.id) && Number.isFinite(Date.parse(data.receipt.createdAt)) && data.receipt.snapshot === receiptSnapshot($('participant-name').value, games, $('participant-phone').value)) {
       receipt = { ...data.receipt, ...currentState(), games: games.map(g => [...g]) };
       showSavedStatus();
     }
@@ -91,7 +129,7 @@ function renderGames() {
   $('summary-quantity').textContent = games.length ? `${games.length} ${games.length === 1 ? 'jogo' : 'jogos'} × R$ 6,00` : 'Nenhum jogo';
 }
 function refreshDeadline() {
-  $('closed-banner').hidden = !isClosed(); renderSelection();
+  $('closed-banner').hidden = !isClosed(); if (isClosed()) $('closed-banner').textContent = 'Este bolão está encerrado para novos jogos. Prazo: ' + deadlineText() + ' (Brasília). Você ainda pode baixar o resumo salvo neste aparelho.'; renderSelection();
   const prepared = hasPreparedReceipt();
   $('send-whatsapp').disabled = isClosed() || !prepared;
   for (const button of document.querySelectorAll('.steps li')) button.classList.remove('step-current');
@@ -127,7 +165,7 @@ async function getReceipt() {
   const state = currentState(), snapshot = receiptSnapshot(state.name, state.games, state.phone);
   if (receipt?.saved && receipt.snapshot === snapshot) return receipt;
   submissionKey ||= crypto.randomUUID(); save();
-  const savedReceipt = await saveParticipation(API_BASE_URL, { ...state, submissionKey });
+  const savedReceipt = await saveParticipation(API_BASE_URL, { ...state, submissionKey }, fetch, requestedPoolId);
   receipt = { ...savedReceipt, snapshot }; save(); showSavedStatus();
   return receipt;
 }
@@ -158,8 +196,8 @@ $('clear-games').addEventListener('click', () => {
 $('participant-name').addEventListener('input', participantChanged);
 $('participant-phone').addEventListener('input', participantChanged);
 $('copy-pix').addEventListener('click', async () => {
-  try { await navigator.clipboard.writeText(PIX_KEY); toast('Chave Pix copiada: 11979830357'); $('copy-pix').querySelector('span').textContent = 'Chave copiada!'; setTimeout(() => { $('copy-pix').querySelector('span').textContent = 'Copiar chave Pix'; }, 3500); }
-  catch { toast('Copie a chave Pix: 11979830357'); }
+  try { await navigator.clipboard.writeText(PIX_KEY); toast('Chave Pix copiada: ' + PIX_KEY); $('copy-pix').querySelector('span').textContent = 'Chave copiada!'; setTimeout(() => { $('copy-pix').querySelector('span').textContent = 'Copiar chave Pix'; }, 3500); }
+  catch { toast('Copie a chave Pix: ' + PIX_KEY); }
 });
 $('download-pdf').addEventListener('click', async () => {
   showError(''); if (!checkUnaddedSelection()) return;
@@ -205,4 +243,5 @@ window.addEventListener('storage', event => { if (event.key === storageKey) toas
 restore(); renderGames(); refreshDeadline();
 setInterval(refreshDeadline, 15000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshDeadline(); });
+
 

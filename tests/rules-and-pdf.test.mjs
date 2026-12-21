@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { jsPDF } from 'jspdf';
 import { DEADLINE, isClosed, validateGame, validateParticipant, receiptSnapshot, whatsappText, formatMoney, normalizeName } from '../src/model.js';
+import { configurePool, currentPool } from '../src/pool-context.js';
 import { createReceiptPdf } from '../src/receipt.js';
 
 const game = [1, 10, 21, 33, 45, 60];
@@ -73,4 +74,26 @@ test('nome de cem caracteres não excede a página', () => {
   const { text } = inspect({ ...base, name: 'Álvaro da Conceição '.repeat(6).slice(0, 100) }, 'nome-longo.pdf');
   assert.match(text, /AGUARDANDO CONFIRMAÇÃO/);
   assert.match(text, /Total: R\$\s*6,00/);
+});
+
+
+test('PDF de outro bolão usa nome, prazo, Pix, favorecido e WhatsApp correspondentes', () => {
+  const original = currentPool;
+  try {
+    configurePool({ ...original, id: 'pool-team', name: 'Bolão da Equipe São João', deadline: '2026-12-30T15:30:00.000Z', pixKey: 'equipe@example.invalid', beneficiary: 'Organizador da Equipe', whatsapp: '5511988880000' });
+    const { text } = inspect({ ...base, poolId: 'pool-team' }, 'outro-bolao.pdf');
+    assert.match(text, /Bolão da Equipe São João/); assert.match(text, /equipe@example.invalid/); assert.match(text, /Organizador da Equipe/); assert.match(text, /5511988880000/); assert.match(text, /30\/12\/2026 às 12:30/);
+    assert.equal(text.includes('11979830357'), false); assert.equal(text.includes('28/12/2026'), false);
+  } finally { configurePool(original); }
+});
+
+test('Pix e favorecido longos paginam sem ultrapassar a área do PDF', () => {
+  const original = currentPool;
+  try {
+    configurePool({ ...original, id: 'long-pool', pixKey: 'x'.repeat(254), beneficiary: 'Favorecido ' + 'de Teste '.repeat(9), name: 'Bolão de teste com dados longos' });
+    const { file, text } = inspect({ ...base, games: Array.from({ length: 8 }, () => game) }, 'dados-longos.pdf');
+    assert.match(text, /PARTILHA DO PRÊMIO/);
+    const box = execFileSync('pdftotext', ['-bbox', file, '-'], { encoding: 'utf8' });
+    for (const match of box.matchAll(/yMax="([\d.]+)"/g)) assert.ok(Number(match[1]) < 835, 'Texto fora da página');
+  } finally { configurePool(original); }
 });

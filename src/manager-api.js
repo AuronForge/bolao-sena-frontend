@@ -1,3 +1,4 @@
+import { validPool, validPoolId } from './pool-context.js';
 import { PRICE_CENTS, validateGame } from './model.js';
 
 export class ManagerApiError extends Error {
@@ -35,13 +36,13 @@ export async function loginManager(api, email, password, signal, fetchImpl = fet
   return result;
 }
 
-export async function listManagerParticipations(api, token, page, pageSize, signal, fetchImpl = fetch) {
-  const result = await request(api, `/api/admin/participations?page=${page}&pageSize=${pageSize}`, { token, signal }, fetchImpl);
+export async function listManagerParticipations(api, token, page, pageSize, signal, fetchImpl = fetch, poolId = null) {
+  const result = await request(api, `/api/admin${poolId ? "/pools/" + encodeURIComponent(poolId) : ""}/participations?page=${page}&pageSize=${pageSize}`, { token, signal }, fetchImpl);
   const p = result?.pagination;
   if (!p || p.page !== page || p.pageSize !== pageSize || !Number.isSafeInteger(p.totalItems) || p.totalItems < 0 || p.totalPages !== Math.ceil(p.totalItems / pageSize) || !Array.isArray(result.items) || result.items.length !== Math.max(0, Math.min(pageSize, p.totalItems - (page - 1) * pageSize))) {
     throw new ManagerApiError('A lista recebida está incompleta ou inválida. Tente novamente.');
   }
-  if (result.items.some(item => !item || !text(item.id, 100) || !text(item.name, 100) || !text(item.phone, 30) || !text(item.status, 100) || !Number.isFinite(Date.parse(item.createdAt)) || !Array.isArray(item.games) || !item.games.length || !item.games.every(validateGame) || item.gameCount !== item.games.length || item.totalCents !== item.gameCount * PRICE_CENTS)) {
+  if (result.items.some(item => !item || (poolId && (!Number.isSafeInteger(item.version) || item.version < 1)) || !text(item.id, 100) || !text(item.name, 100) || !text(item.phone, 30) || !text(item.status, 100) || !Number.isFinite(Date.parse(item.createdAt)) || !Array.isArray(item.games) || !item.games.length || !item.games.every(validateGame) || item.gameCount !== item.games.length || item.totalCents !== item.gameCount * PRICE_CENTS)) {
     throw new ManagerApiError('Um registro não pôde ser conferido. Tente atualizar a lista.');
   }
   return result;
@@ -49,4 +50,33 @@ export async function listManagerParticipations(api, token, page, pageSize, sign
 
 export function logoutManager(api, token, fetchImpl = fetch) {
   return request(api, '/api/auth/logout', { token, method: 'POST', expectNoContent: true }, fetchImpl);
+}
+
+export async function listManagerPools(api, token, page = 1, signal, fetchImpl = fetch) {
+  const result = await request(api, '/api/admin/pools?page=' + page, { token, signal }, fetchImpl);
+  const p = result?.pagination;
+  if (!p || p.page !== page || p.pageSize !== 20 || !Number.isSafeInteger(p.totalItems) || p.totalItems < 0 || p.totalPages !== Math.ceil(p.totalItems / 20) || !Array.isArray(result.items) || result.items.length !== Math.max(0, Math.min(20, p.totalItems - (page - 1) * 20)) || !result.items.every(validPrivatePool)) throw new ManagerApiError('A lista de bolões recebida é inválida.');
+  return result;
+}
+function validPrivatePool(pool) { return validPool(pool) && Number.isSafeInteger(pool.version) && pool.version > 0; }
+function poolPath(id) { if (!validPoolId(id)) throw new ManagerApiError('Bolão inválido.'); return '/api/admin/pools/' + encodeURIComponent(id); }
+export async function saveManagerPool(api, token, data, id = null) {
+  const result = await request(api, id ? poolPath(id) : '/api/admin/pools', { token, method: id ? 'PUT' : 'POST', body: data });
+  if (!validPrivatePool(result?.pool) || (id && result.pool.id !== id)) throw new ManagerApiError('A gravação do bolão não foi confirmada. Atualize a lista antes de tentar novamente.');
+  return result.pool;
+}
+export async function changeManagerPoolState(api, token, id, version, status) {
+  const result = await request(api, poolPath(id), { token, method: 'PATCH', body: { version, status } });
+  if (!validPrivatePool(result?.pool) || result.pool.id !== id || result.pool.status !== status) throw new ManagerApiError('A situação do bolão não foi confirmada. Atualize a lista.');
+  return result.pool;
+}
+export async function changeManagerParticipation(api, token, poolId, record, status, reason) {
+  const result = await request(api, poolPath(poolId) + '/participations/' + encodeURIComponent(record.id), { token, method: 'PATCH', body: { version: record.version, status, reason } });
+  if (result?.participation?.id !== record.id || result.participation.status !== status || result.participation.version !== record.version + 1) throw new ManagerApiError('A alteração não foi confirmada. Atualize os registros antes de tentar novamente.');
+  return result.participation;
+}
+export async function getManagerHistory(api, token, poolId, id) {
+  const result = await request(api, poolPath(poolId) + '/participations/' + encodeURIComponent(id) + '/history', { token });
+  if (!Array.isArray(result?.items) || result.items.some(row => !text(row.id, 100) || !text(row.managerName, 100) || !text(row.reason, 300) || !text(row.fromStatus, 100) || !text(row.toStatus, 100) || !Number.isFinite(Date.parse(row.createdAt)))) throw new ManagerApiError('Histórico inválido.');
+  return result.items;
 }
